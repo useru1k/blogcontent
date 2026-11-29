@@ -1,0 +1,188 @@
+import React, { useState } from 'react';
+import { ExternalLink, Star, Eye, EyeOff, Copy, Check, ShieldAlert, BookOpen } from 'lucide-react';
+
+function formatRelativeTime(isoString) {
+  try {
+    const date = new Date(isoString);
+    const now = new Date();
+    const diffMs = now - date;
+    const diffSec = Math.floor(diffMs / 1000);
+    const diffMin = Math.floor(diffSec / 60);
+    const diffHour = Math.floor(diffMin / 60);
+    const diffDay = Math.floor(diffHour / 24);
+
+    if (diffMin < 1) return 'Just now';
+    if (diffMin < 60) return `${diffMin}m ago`;
+    if (diffHour < 24) return `${diffHour}h ago`;
+    if (diffDay === 1) return 'Yesterday';
+    if (diffDay < 7) return `${diffDay}d ago`;
+    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  } catch {
+    return 'Recently';
+  }
+}
+
+export default function ArticleCard({
+  article,
+  isRead,
+  isStarred,
+  onToggleRead,
+  onToggleStar,
+  onPreview
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = (e) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(article.url);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCardClick = () => {
+    // When clicked, automatically mark as read and redirect to original article
+    if (!isRead) {
+      onToggleRead(article.id);
+    }
+    window.open(article.url, '_blank', 'noopener,noreferrer');
+  };
+
+  return (
+    <div
+      onClick={handleCardClick}
+      className={`group relative flex flex-col justify-between p-4 sm:p-5 rounded-xl border transition-all duration-200 cursor-pointer ${
+        isRead
+          ? 'bg-slate-900/40 border-slate-800/60 opacity-80 hover:opacity-100 hover:border-slate-700'
+          : 'bg-slate-900/90 border-slate-800 hover:border-cyan-500/50 shadow-lg shadow-black/20 hover:shadow-cyan-950/20'
+      }`}
+    >
+      {/* Top Header: Source Badge & Relative Time */}
+      <div>
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Source Badge */}
+            <span
+              className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full text-white shadow-sm flex items-center gap-1.5"
+              style={{
+                backgroundColor: `${article.source_color || '#0ea5e9'}22`,
+                borderColor: `${article.source_color || '#0ea5e9'}66`,
+                borderWidth: '1px',
+                color: article.source_color || '#38bdf8'
+              }}
+            >
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: article.source_color || '#38bdf8' }}
+              />
+              {article.source_name}
+            </span>
+
+            {/* Relative Time */}
+            <span className="text-xs text-slate-400 font-mono">
+              {formatRelativeTime(article.published_at)}
+            </span>
+          </div>
+
+          {/* Right Action Icons (Star & Read) */}
+          <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+            {/* Star Toggle */}
+            <button
+              onClick={() => onToggleStar(article.id)}
+              className={`p-1.5 rounded-lg transition ${
+                isStarred
+                  ? 'text-amber-400 hover:text-amber-300 bg-amber-400/10'
+                  : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800'
+              }`}
+              title={isStarred ? 'Remove Bookmark' : 'Save for Later'}
+            >
+              <Star className={`w-4 h-4 ${isStarred ? 'fill-amber-400' : ''}`} />
+            </button>
+
+            {/* Read Toggle */}
+            <button
+              onClick={() => onToggleRead(article.id)}
+              className={`p-1.5 rounded-lg transition ${
+                isRead
+                  ? 'text-slate-500 hover:text-slate-300'
+                  : 'text-cyan-400 hover:text-cyan-300 bg-cyan-950/40'
+              }`}
+              title={isRead ? 'Mark as Unread' : 'Mark as Read'}
+            >
+              {isRead ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Title */}
+        <h2 className="text-base sm:text-[17px] font-semibold text-slate-100 group-hover:text-cyan-300 transition-colors line-clamp-2 mb-2 leading-snug">
+          {article.title}
+        </h2>
+
+        {/* Summary Excerpt */}
+        {article.summary && (
+          <p className="text-xs sm:text-[13px] text-slate-400 line-clamp-3 leading-relaxed mb-3">
+            {article.summary}
+          </p>
+        )}
+
+        {/* CVE Tags */}
+        {article.cves && article.cves.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 mb-3" onClick={(e) => e.stopPropagation()}>
+            {article.cves.map((cve) => (
+              <a
+                key={cve}
+                href={`https://nvd.nist.gov/vuln/detail/${cve}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-red-950/80 text-red-400 border border-red-800/80 hover:bg-red-900 hover:text-red-300 transition shadow-sm"
+                title={`View ${cve} on NIST NVD`}
+              >
+                <ShieldAlert className="w-3 h-3 text-red-400" />
+                {cve}
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Footer Actions */}
+      <div
+        className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Preview Button */}
+        <button
+          onClick={() => onPreview(article)}
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800/60 hover:bg-slate-800 text-slate-300 hover:text-cyan-300 transition"
+        >
+          <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
+          <span>Quick Preview</span>
+        </button>
+
+        {/* Right Links */}
+        <div className="flex items-center gap-2">
+          {/* Copy Link */}
+          <button
+            onClick={handleCopy}
+            className="flex items-center gap-1 text-slate-400 hover:text-slate-200 p-1.5 rounded-md hover:bg-slate-800 transition"
+            title="Copy Article Link"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+          </button>
+
+          {/* Direct Redirect Link */}
+          <a
+            href={article.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => !isRead && onToggleRead(article.id)}
+            className="inline-flex items-center gap-1 font-medium text-cyan-400 hover:text-cyan-300 hover:underline px-2 py-1 rounded-md"
+          >
+            <span>Read on {article.source_name}</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}

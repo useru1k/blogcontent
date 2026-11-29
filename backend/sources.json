@@ -1,0 +1,38 @@
+[
+  {
+    "id": "the-hacker-news",
+    "name": "The Hacker News",
+    "url": "https://feeds.feedburner.com/TheHackersNews",
+    "site_url": "https://thehackernews.com",
+    "category": "Security News",
+    "enabled": true,
+    "color": "#ef4444"
+  },
+  {
+    "id": "cyber-security-news",
+    "name": "Cyber Security News",
+    "url": "https://cybersecuritynews.com/feed/",
+    "site_url": "https://cybersecuritynews.com",
+    "category": "Vulnerabilities & Threats",
+    "enabled": true,
+    "color": "#0ea5e9"
+  },
+  {
+    "id": "bleeping-computer",
+    "name": "BleepingComputer",
+    "url": "https://www.bleepingcomputer.com/feed/",
+    "site_url": "https://www.bleepingcomputer.com",
+    "category": "Breaches & Ransomware",
+    "enabled": false,
+    "color": "#f97316"
+  },
+  {
+    "id": "cisa-advisories",
+    "name": "CISA Advisories",
+    "url": "https://www.cisa.gov/cybersecurity-advisories/all.xml",
+    "site_url": "https://www.cisa.gov",
+    "category": "Gov Advisories & KEV",
+    "enabled": false,
+    "color": "#10b981"
+  }
+]
