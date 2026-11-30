@@ -12,6 +12,7 @@ export default function App() {
   const [sources, setSources] = useState([]);
   const [articles, setArticles] = useState([]);
   const [selectedHours, setSelectedHours] = useState(24);
+  const [customDateRange, setCustomDateRange] = useState(null); // { startDate: 'YYYY-MM-DD', endDate: 'YYYY-MM-DD' } | null
   const [selectedSourceIds, setSelectedSourceIds] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [cveOnly, setCveOnly] = useState(false);
@@ -82,9 +83,20 @@ export default function App() {
     setError(null);
     try {
       const params = new URLSearchParams({
-        hours: selectedHours.toString(),
         refresh: forceRefresh ? 'true' : 'false'
       });
+
+      // If custom date range is active, send start_date/end_date; otherwise send hours
+      if (customDateRange && customDateRange.startDate) {
+        params.set('hours', '0'); // hours=0 means no hours-based cutoff
+        params.set('start_date', customDateRange.startDate);
+        if (customDateRange.endDate) {
+          params.set('end_date', customDateRange.endDate);
+        }
+      } else {
+        params.set('hours', selectedHours.toString());
+      }
+
       const resp = await fetch(`${API_BASE}/api/feed?${params.toString()}`);
       if (!resp.ok) {
         throw new Error(`Server returned HTTP ${resp.status}`);
@@ -98,7 +110,7 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [selectedHours]);
+  }, [selectedHours, customDateRange]);
 
   // Initial load
   useEffect(() => {
@@ -108,6 +120,15 @@ export default function App() {
   useEffect(() => {
     fetchFeed();
   }, [fetchFeed]);
+
+  // Custom date range handlers
+  const handleSetCustomDateRange = useCallback((startDate, endDate) => {
+    setCustomDateRange({ startDate, endDate });
+  }, []);
+
+  const handleClearCustomDateRange = useCallback(() => {
+    setCustomDateRange(null);
+  }, []);
 
   // Read / Star handlers
   const handleToggleRead = useCallback((id) => {
@@ -243,6 +264,7 @@ export default function App() {
   }, [articles, starredIds]);
 
   const activeSourceCount = sources.filter((s) => s.enabled).length;
+  const isCustomActive = !!(customDateRange && customDateRange.startDate);
 
   return (
     <div className="min-h-screen bg-[#0a0d14] text-slate-200">
@@ -262,6 +284,10 @@ export default function App() {
         <FilterBar
           selectedHours={selectedHours}
           onSelectHours={setSelectedHours}
+          customDateRange={customDateRange}
+          onSetCustomDateRange={handleSetCustomDateRange}
+          onClearCustomDateRange={handleClearCustomDateRange}
+          isCustomActive={isCustomActive}
           sources={sources.filter((s) => s.enabled)}
           selectedSourceIds={selectedSourceIds}
           onToggleSource={handleToggleSourceFilter}
@@ -340,15 +366,18 @@ export default function App() {
                 ? `No results matching "${searchQuery}". Try a different keyword.`
                 : cveOnly
                 ? 'No articles mentioning CVEs found in this time range.'
+                : isCustomActive
+                ? `No articles found between ${customDateRange.startDate} and ${customDateRange.endDate || 'today'}.`
                 : 'No articles published in the selected timeframe. Try selecting "3 Days", "7 Days", or "All".'}
             </p>
             <div className="flex items-center gap-2">
-              {(searchQuery || cveOnly || viewMode !== 'all') && (
+              {(searchQuery || cveOnly || viewMode !== 'all' || isCustomActive) && (
                 <button
                   onClick={() => {
                     setSearchQuery('');
                     setCveOnly(false);
                     setViewMode('all');
+                    setCustomDateRange(null);
                   }}
                   className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition"
                 >
@@ -356,7 +385,10 @@ export default function App() {
                 </button>
               )}
               <button
-                onClick={() => setSelectedHours(0)}
+                onClick={() => {
+                  setCustomDateRange(null);
+                  setSelectedHours(0);
+                }}
                 className="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-semibold text-white transition"
               >
                 Show All Recent

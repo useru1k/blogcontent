@@ -202,9 +202,15 @@ async def get_aggregated_feed(
     source_ids: Optional[List[str]] = None,
     query: Optional[str] = None,
     cve_only: bool = False,
-    force_refresh: bool = False
+    force_refresh: bool = False,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None
 ) -> Dict[str, Any]:
-    """Fetch feeds in parallel and filter by time range and criteria."""
+    """Fetch feeds in parallel and filter by time range and criteria.
+    
+    If start_date/end_date are provided (ISO format strings), they take priority
+    over the hours parameter for filtering.
+    """
     active_sources = [s for s in sources if s.get("enabled", True)]
     if source_ids:
         active_sources = [s for s in active_sources if s["id"] in source_ids]
@@ -225,9 +231,35 @@ async def get_aggregated_feed(
     seen_urls = set()
 
     now_utc = datetime.datetime.now(datetime.timezone.utc)
-    cutoff_time = None
-    if hours > 0:
-        cutoff_time = now_utc - datetime.timedelta(hours=hours)
+
+    # Determine cutoff boundaries
+    cutoff_start = None
+    cutoff_end = None
+
+    if start_date:
+        try:
+            cutoff_start = date_parser.parse(start_date)
+            if cutoff_start.tzinfo is None:
+                cutoff_start = cutoff_start.replace(tzinfo=datetime.timezone.utc)
+            else:
+                cutoff_start = cutoff_start.astimezone(datetime.timezone.utc)
+        except Exception:
+            cutoff_start = None
+
+    if end_date:
+        try:
+            cutoff_end = date_parser.parse(end_date)
+            if cutoff_end.tzinfo is None:
+                # Set end of day for the end date
+                cutoff_end = cutoff_end.replace(hour=23, minute=59, second=59, tzinfo=datetime.timezone.utc)
+            else:
+                cutoff_end = cutoff_end.astimezone(datetime.timezone.utc)
+        except Exception:
+            cutoff_end = None
+
+    # Fall back to hours-based cutoff if no custom dates provided
+    if not cutoff_start and not cutoff_end and hours > 0:
+        cutoff_start = now_utc - datetime.timedelta(hours=hours)
 
     for res in results:
         if isinstance(res, list):
@@ -236,10 +268,13 @@ async def get_aggregated_feed(
                     continue
                 seen_urls.add(article["url"])
 
-                if cutoff_time:
+                # Apply date range filtering
+                if cutoff_start or cutoff_end:
                     try:
                         art_dt = datetime.datetime.fromisoformat(article["published_at"])
-                        if art_dt < cutoff_time:
+                        if cutoff_start and art_dt < cutoff_start:
+                            continue
+                        if cutoff_end and art_dt > cutoff_end:
                             continue
                     except Exception:
                         pass

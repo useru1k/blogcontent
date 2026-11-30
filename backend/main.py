@@ -135,7 +135,9 @@ async def get_feed(
     sources: Optional[str] = Query(None, description="Comma-separated source IDs"),
     query: Optional[str] = Query(None, description="Search query string"),
     cve_only: bool = Query(False, description="Filter only articles mentioning a CVE"),
-    refresh: bool = Query(False, description="Force refresh cache")
+    refresh: bool = Query(False, description="Force refresh cache"),
+    start_date: Optional[str] = Query(None, description="Custom start date (ISO format, e.g. 2026-11-25)"),
+    end_date: Optional[str] = Query(None, description="Custom end date (ISO format, e.g. 2026-11-28)")
 ):
     """Fetch live aggregated feed articles from enabled sources filtered by time range."""
     all_sources = load_sources()
@@ -147,7 +149,9 @@ async def get_feed(
         source_ids=selected_source_ids,
         query=query,
         cve_only=cve_only,
-        force_refresh=refresh
+        force_refresh=refresh,
+        start_date=start_date,
+        end_date=end_date
     )
     return data
 
