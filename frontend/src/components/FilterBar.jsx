@@ -21,6 +21,13 @@ function formatDateLabel(dateStr) {
   }
 }
 
+function toLocalDateString(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export default function FilterBar({
   selectedHours,
   onSelectHours,
@@ -47,7 +54,15 @@ export default function FilterBar({
   const [tempEndDate, setTempEndDate] = useState(customDateRange?.endDate || '');
 
   // Get today's date string in YYYY-MM-DD
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = toLocalDateString(new Date());
+
+  const toggleDatePicker = () => {
+    if (!showDatePicker && isCustomActive) {
+      setTempStartDate(customDateRange.startDate);
+      setTempEndDate(customDateRange.endDate || '');
+    }
+    setShowDatePicker((prev) => !prev);
+  };
 
   const handleApplyCustomRange = () => {
     if (tempStartDate) {
@@ -104,7 +119,9 @@ export default function FilterBar({
           {/* Custom Date Range Button */}
           <div className="relative">
             <button
-              onClick={() => setShowDatePicker((prev) => !prev)}
+              onClick={toggleDatePicker}
+              aria-haspopup="dialog"
+              aria-expanded={showDatePicker}
               className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition whitespace-nowrap ${
                 isCustomActive
                   ? 'bg-purple-500 text-white font-bold shadow-md shadow-purple-500/20'
@@ -128,7 +145,7 @@ export default function FilterBar({
 
             {/* Date Picker Dropdown */}
             {showDatePicker && (
-              <div className="absolute left-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-slate-700/80 bg-[#111622] p-4 shadow-2xl shadow-black/50 sm:p-5">
+              <div role="dialog" aria-label="Custom date range" className="absolute left-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-slate-700/80 bg-[#111622] p-4 shadow-2xl shadow-black/50 sm:p-5">
                 <div className="mb-4 flex items-start justify-between gap-3">
                   <div>
                     <h4 className="text-sm font-semibold text-white">Custom date range</h4>
@@ -145,10 +162,11 @@ export default function FilterBar({
 
                 {/* From Date */}
                 <div className="mb-3">
-                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                  <label htmlFor="custom-start-date" className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-slate-400">
                     Start date
                   </label>
                   <input
+                    id="custom-start-date"
                     type="date"
                     value={tempStartDate}
                     max={todayStr}
@@ -159,10 +177,11 @@ export default function FilterBar({
 
                 {/* To Date */}
                 <div className="mb-4">
-                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                  <label htmlFor="custom-end-date" className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-slate-400">
                     End date
                   </label>
                   <input
+                    id="custom-end-date"
                     type="date"
                     value={tempEndDate}
                     min={tempStartDate || undefined}
@@ -188,10 +207,10 @@ export default function FilterBar({
                       key={qp.label}
                       onClick={() => {
                         const end = new Date();
-                        const start = new Date();
+                        const start = new Date(end);
                         start.setDate(start.getDate() - qp.days);
-                        setTempStartDate(start.toISOString().slice(0, 10));
-                        setTempEndDate(end.toISOString().slice(0, 10));
+                        setTempStartDate(toLocalDateString(start));
+                        setTempEndDate(toLocalDateString(end));
                       }}
                       className="rounded-lg border border-slate-700/70 bg-slate-800/70 px-2 py-1.5 text-[10px] text-slate-300 transition hover:border-purple-500/50 hover:bg-slate-700 hover:text-white"
                     >
