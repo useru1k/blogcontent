@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Header from './components/Header';
 import FilterBar from './components/FilterBar';
 import ArticleCard from './components/ArticleCard';
@@ -15,11 +15,18 @@ export default function App() {
   const [customDateRange, setCustomDateRange] = useState(null); // { startDate: 'YYYY-MM-DD', endDate: 'YYYY-MM-DD' } | null
   const [selectedSourceIds, setSelectedSourceIds] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [cveOnly, setCveOnly] = useState(false);
   const [viewMode, setViewMode] = useState('all'); // 'all' | 'unread' | 'starred'
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [lastRefreshed, setLastRefreshed] = useState(null);
+  const latestFeedRequest = useRef(0);
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setDebouncedSearchQuery(searchQuery.trim()), 300);
+    return () => window.clearTimeout(timeoutId);
+  }, [searchQuery]);
 
   // Modals
   const [activeArticle, setActiveArticle] = useState(null);
@@ -79,12 +86,16 @@ export default function App() {
 
   // Fetch articles feed
   const fetchFeed = useCallback(async (forceRefresh = false) => {
+    const requestId = ++latestFeedRequest.current;
     setLoading(true);
     setError(null);
     try {
       const params = new URLSearchParams({
         refresh: forceRefresh ? 'true' : 'false'
       });
+      if (debouncedSearchQuery) {
+        params.set('query', debouncedSearchQuery);
+      }
 
       // If custom date range is active, send start_date/end_date; otherwise send hours
       if (customDateRange && customDateRange.startDate) {
@@ -102,15 +113,17 @@ export default function App() {
         throw new Error(`Server returned HTTP ${resp.status}`);
       }
       const data = await resp.json();
+      if (requestId !== latestFeedRequest.current) return;
       setArticles(data.articles || []);
       setLastRefreshed(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     } catch (e) {
+      if (requestId !== latestFeedRequest.current) return;
       console.error('Failed fetching feed:', e);
       setError(e.message || 'Unable to load security feed.');
     } finally {
-      setLoading(false);
+      if (requestId === latestFeedRequest.current) setLoading(false);
     }
-  }, [selectedHours, customDateRange]);
+  }, [selectedHours, customDateRange, debouncedSearchQuery]);
 
   // Initial load
   useEffect(() => {
@@ -239,21 +252,9 @@ export default function App() {
         return false;
       }
 
-      // 4. Search query
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const matchTitle = article.title.toLowerCase().includes(q);
-        const matchSummary = article.summary.toLowerCase().includes(q);
-        const matchCve = (article.cves || []).some((c) => c.toLowerCase().includes(q));
-        const matchSource = article.source_name.toLowerCase().includes(q);
-        if (!matchTitle && !matchSummary && !matchCve && !matchSource) {
-          return false;
-        }
-      }
-
       return true;
     });
-  }, [articles, selectedSourceIds, viewMode, cveOnly, searchQuery, readIds, starredIds]);
+  }, [articles, selectedSourceIds, viewMode, cveOnly, readIds, starredIds]);
 
   const unreadCount = useMemo(() => {
     return articles.filter((a) => !readIds.has(a.id)).length;
