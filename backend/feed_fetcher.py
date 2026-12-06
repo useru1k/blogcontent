@@ -174,6 +174,7 @@ async def fetch_source_feed(client: httpx.AsyncClient, source: Dict[str, Any], f
                 "url": link,
                 "source_id": source_id,
                 "source_name": source["name"],
+                "application_name": source.get("application_name"),
                 "source_color": source.get("color", "#6366f1"),
                 "source_category": source.get("category", "General"),
                 "published_at": dt.isoformat(),
