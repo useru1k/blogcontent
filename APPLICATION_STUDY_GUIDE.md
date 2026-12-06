@@ -4,7 +4,7 @@ This guide explains how BlogCollect is structured, how a feed item travels from 
 
 ## 1. What the application does
 
-BlogCollect is a cybersecurity news dashboard. It reads configured RSS or Atom feeds, converts their entries into a common article format, extracts CVE identifiers, and presents the results in a React interface. Readers can filter by time, source, CVE presence, read state, and starred state. Search is sent to the backend and can match the full article text supplied by a feed.
+BlogCollect is a cybersecurity news dashboard. It reads configured RSS or Atom feeds, converts their entries into a common article format, extracts CVE identifiers, and presents the results in a React interface. Readers can filter by time, source, application name, CVE presence, read state, and starred state. Search is sent to the backend and can match the full article text supplied by a feed.
 
 The application does not download and parse the publisher's full web page for every article. The available text depends on what each RSS or Atom feed publishes. The article card and preview show the feed's title and summary; the link opens the publisher's page for the full article.
 
@@ -22,7 +22,7 @@ The application does not download and parse the publisher's full web page for ev
 | HTML text cleanup | Beautiful Soup | Removes markup from feed summaries/content |
 | HTTP fetching | httpx, with urllib fallback | Downloads feed documents |
 | Date parsing | python-dateutil | Interprets varied publication date formats |
-| Source configuration | `backend/sources.json` | Stores feed URLs and source metadata as JSON |
+| Source configuration | `backend/sources.json` | Stores feed URLs, source metadata, and optional application names as JSON |
 | Read/star preferences | Browser `localStorage` | Persists per-browser article state without a database |
 
 There is no database in the current design. Sources are written to a JSON file. Feed articles and the feed cache live in backend process memory. Read and starred IDs live in each user's browser storage.
@@ -142,6 +142,7 @@ The feed format varies between publishers, so the backend converts entries into 
   "url": "https://publisher.example/article",
   "source_id": "publisher-id",
   "source_name": "Publisher",
+  "application_name": "Example Product",
   "published_at": "2026-12-05T10:00:00+00:00",
   "published_timestamp": 1796464800,
   "summary": "Short feed text used by the UI",
@@ -152,7 +153,7 @@ The feed format varies between publishers, so the backend converts entries into 
 }
 ```
 
-The actual response may include additional source display fields. The internal `_search_text` field is kept in the backend cache and omitted from the API response.
+`application_name` is optional and comes from the source configuration. The actual response may include additional source display fields. The internal `_search_text` field is kept in the backend cache and omitted from the API response.
 
 `clean_html` uses Beautiful Soup to remove script/style-like elements, convert markup to text, and collapse whitespace. The visible summary is capped at 280 characters. The backend keeps a separate full-text search field from the feed-provided title and content/summary, author, tags, and source name. This lets a search find a keyword later in a long feed entry even when it falls outside the visible summary. It does not search text that the publisher omitted from the feed.
 
@@ -182,7 +183,7 @@ The time presets send `hours` values. `hours=0` means no hours-based lower cutof
 
 ### Browser-side filters
 
-After the API response, `App.jsx` applies selected-source, unread/starred view mode, and CVE-only filtering. Read and starred IDs are stored in `localStorage` under `blogcollect_read_ids` and `blogcollect_starred_ids`. These are browser-specific preferences; they are not shared across devices or users.
+After the API response, `App.jsx` applies selected-source, selected-application, unread/starred view mode, and CVE-only filtering. Application names are assigned to sources when a feed is added; articles inherit their source's application name. `FilterBar.jsx` displays one selectable pill for each distinct application name among enabled sources. Selecting application pills narrows the visible feed to articles with those labels. As with the source filter, an empty selection means no restriction. Read and starred IDs are stored in `localStorage` under `blogcollect_read_ids` and `blogcollect_starred_ids`. These are browser-specific preferences; they are not shared across devices or users.
 
 The source filter affects which visible cards are shown. The backend also supports a `sources` query parameter, but the current main UI filters sources in the browser.
 
@@ -222,7 +223,7 @@ FastAPI's interactive API explorer is available at `/docs` while the backend is 
 - Return a sample title and entry count when testing a feed.
 - Build a slug ID from a source name and add a numeric suffix if that ID already exists.
 
-Adding, enabling, disabling, or deleting a source changes the JSON file on the backend host. The feed cache is keyed by source ID; source management triggers a refresh from the UI after changes.
+Adding, enabling, disabling, or deleting a source changes the JSON file on the backend host. A source can be assigned an optional application name when it is added; the label is saved on that source and copied onto its articles during feed normalization. Sources with the same application name share one filter pill. The feed cache is keyed by source ID; source management triggers a refresh from the UI after changes.
 
 ## 11. Frontend component responsibilities
 
@@ -231,10 +232,10 @@ Adding, enabling, disabling, or deleting a source changes the JSON file on the b
 | `src/main.jsx` | Mounts React and imports global CSS |
 | `src/App.jsx` | Owns application state, API requests, filters, empty/loading/error states, and dialogs |
 | `components/Header.jsx` | Branding, source management entry point, sync action, last-updated label |
-| `components/FilterBar.jsx` | Time presets, custom date range, search input, view/CVE/source controls |
+| `components/FilterBar.jsx` | Time presets, custom date range, search input, view/CVE/source/application controls |
 | `components/ArticleCard.jsx` | Article summary, source/date labels, read/star actions, copy and open links |
 | `components/ArticleModal.jsx` | In-app article preview and link to the publisher's full article |
-| `components/SourceModal.jsx` | List/toggle/delete sources, test and add a feed |
+| `components/SourceModal.jsx` | List/toggle/delete sources, test and add a feed with an optional application name |
 
 Styling is primarily Tailwind utility classes. `frontend/src/index.css` and `App.css` provide global and app-specific styles.
 
