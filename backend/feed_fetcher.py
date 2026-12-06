@@ -150,7 +150,7 @@ async def fetch_source_feed(client: httpx.AsyncClient, source: Dict[str, Any], f
             
             raw_summary = ""
             if hasattr(entry, "content") and entry.content:
-                raw_summary = entry.content[0].get("value", "")
+                raw_summary = " ".join(item.get("value", "") for item in entry.content)
             elif hasattr(entry, "summary"):
                 raw_summary = entry.summary
             elif hasattr(entry, "description"):
@@ -182,7 +182,12 @@ async def fetch_source_feed(client: httpx.AsyncClient, source: Dict[str, Any], f
                 "author": author,
                 "image_url": image_url,
                 "cves": cves,
-                "tags": tags[:5]
+                "tags": tags[:5],
+                # Keep the full feed text in the server cache so search can match
+                # content beyond the short summary shown in the UI.
+                "_search_text": clean_html(
+                    f"{full_text} {author} {' '.join(tags)} {source['name']}"
+                )
             }
             articles.append(article)
 
@@ -282,15 +287,19 @@ async def get_aggregated_feed(
                 if cve_only and not article["cves"]:
                     continue
 
-                if query:
-                    q_lower = query.lower()
-                    title_match = q_lower in article["title"].lower()
-                    summary_match = q_lower in article["summary"].lower()
-                    cve_match = any(q_lower in c.lower() for c in article["cves"])
-                    if not (title_match or summary_match or cve_match):
+                if query and query.strip():
+                    q_lower = query.casefold().strip()
+                    searchable_fields = (
+                        article.get("_search_text", ""),
+                        article.get("source_name", ""),
+                        article.get("author", ""),
+                        " ".join(article.get("tags", [])),
+                    )
+                    if not any(q_lower in field.casefold() for field in searchable_fields):
                         continue
 
-                all_articles.append(article)
+                # Search metadata stays server-side and is not part of the API response.
+                all_articles.append({key: value for key, value in article.items() if key != "_search_text"})
 
     all_articles.sort(key=lambda a: a["published_timestamp"], reverse=True)
 
