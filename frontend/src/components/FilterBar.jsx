@@ -38,6 +38,9 @@ export default function FilterBar({
   sources,
   selectedSourceIds,
   onToggleSource,
+  applicationNames = [],
+  selectedApplicationNames = [],
+  onToggleApplication,
   searchQuery,
   onSearchChange,
   cveOnly,
@@ -358,6 +361,30 @@ export default function FilterBar({
                   style={{ backgroundColor: s.color || '#6366f1' }}
                 />
                 <span>{s.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {applicationNames.length > 0 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+          <span className="text-[11px] font-medium text-slate-500 flex items-center gap-1 mr-1">
+            <Filter className="w-3 h-3" /> Applications:
+          </span>
+          {applicationNames.map((applicationName) => {
+            const isSelected = selectedApplicationNames.includes(applicationName);
+            return (
+              <button
+                key={applicationName}
+                onClick={() => onToggleApplication(applicationName)}
+                aria-pressed={isSelected}
+                className={`px-2.5 py-1 rounded-full border transition whitespace-nowrap ${
+                  isSelected
+                    ? 'bg-cyan-950/70 border-cyan-800 text-cyan-200 font-medium'
+                    : 'bg-slate-950/60 border-slate-800 text-slate-500 hover:border-slate-700 hover:text-slate-400'
+                }`}
+              >
+                {applicationName}
               </button>
             );
           })}

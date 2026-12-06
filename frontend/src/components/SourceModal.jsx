@@ -12,6 +12,7 @@ export default function SourceModal({
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [category, setCategory] = useState('General');
+  const [applicationName, setApplicationName] = useState('');
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
   const [adding, setAdding] = useState(false);
@@ -55,11 +56,13 @@ export default function SourceModal({
       await onAddSource({
         name: name.trim(),
         url: url.trim(),
-        category: category.trim() || 'General'
+        category: category.trim() || 'General',
+        application_name: applicationName.trim() || null
       });
       setName('');
       setUrl('');
       setCategory('General');
+      setApplicationName('');
       setTestResult(null);
     } catch (err) {
       setError(err.message || 'Failed to add source');
@@ -189,6 +192,18 @@ export default function SourceModal({
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                     placeholder="e.g. Threat Intel / Exploits"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                    Application Name <span className="text-slate-500">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={applicationName}
+                    onChange={(e) => setApplicationName(e.target.value)}
+                    placeholder="e.g. Microsoft Exchange, FortiGate"
                     className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500"
                   />
                 </div>

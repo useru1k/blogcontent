@@ -14,6 +14,7 @@ export default function App() {
   const [selectedHours, setSelectedHours] = useState(24);
   const [customDateRange, setCustomDateRange] = useState(null); // { startDate: 'YYYY-MM-DD', endDate: 'YYYY-MM-DD' } | null
   const [selectedSourceIds, setSelectedSourceIds] = useState([]);
+  const [selectedApplicationNames, setSelectedApplicationNames] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [cveOnly, setCveOnly] = useState(false);
@@ -78,6 +79,7 @@ export default function App() {
         setSources(data);
         // Default select all enabled sources
         setSelectedSourceIds(data.filter((s) => s.enabled).map((s) => s.id));
+        setSelectedApplicationNames([...new Set(data.map((s) => s.application_name).filter(Boolean))]);
       }
     } catch (e) {
       console.error('Failed fetching sources:', e);
@@ -215,6 +217,9 @@ export default function App() {
     const added = await resp.json();
     setSources((prev) => [...prev, added]);
     setSelectedSourceIds((prev) => [...prev, added.id]);
+    if (added.application_name) {
+      setSelectedApplicationNames((prev) => [...new Set([...prev, added.application_name])]);
+    }
     fetchFeed(true);
   };
 
@@ -241,6 +246,11 @@ export default function App() {
         return false;
       }
 
+      if (selectedApplicationNames.length > 0 &&
+          !selectedApplicationNames.includes(article.application_name)) {
+        return false;
+      }
+
       // 2. View Mode (all / unread / starred)
       const isRead = readIds.has(article.id);
       const isStarred = starredIds.has(article.id);
@@ -254,7 +264,7 @@ export default function App() {
 
       return true;
     });
-  }, [articles, selectedSourceIds, viewMode, cveOnly, readIds, starredIds]);
+  }, [articles, selectedSourceIds, selectedApplicationNames, viewMode, cveOnly, readIds, starredIds]);
 
   const unreadCount = useMemo(() => {
     return articles.filter((a) => !readIds.has(a.id)).length;
@@ -292,6 +302,13 @@ export default function App() {
           sources={sources.filter((s) => s.enabled)}
           selectedSourceIds={selectedSourceIds}
           onToggleSource={handleToggleSourceFilter}
+          applicationNames={[...new Set(sources.filter((s) => s.enabled).map((s) => s.application_name).filter(Boolean))]}
+          selectedApplicationNames={selectedApplicationNames}
+          onToggleApplication={(applicationName) => setSelectedApplicationNames((prev) =>
+            prev.includes(applicationName)
+              ? prev.filter((name) => name !== applicationName)
+              : [...prev, applicationName]
+          )}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           cveOnly={cveOnly}

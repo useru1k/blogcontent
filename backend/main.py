@@ -40,6 +40,7 @@ class SourceCreateRequest(BaseModel):
     name: str
     url: str
     category: Optional[str] = "General"
+    application_name: Optional[str] = None
     color: Optional[str] = None
 
 class SourceUpdateRequest(BaseModel):
@@ -92,6 +93,7 @@ async def add_source(req: SourceCreateRequest):
         "url": feed_url,
         "site_url": req.url,
         "category": req.category or "General",
+        "application_name": req.application_name.strip() if req.application_name else None,
         "enabled": True,
         "color": color
     }
