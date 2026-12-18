@@ -272,7 +272,9 @@ export default function FilterBar({
         {/* View Mode Tabs */}
         <div className="flex items-center gap-1 bg-slate-900/60 p-1 rounded-lg border border-slate-800 text-xs">
           <button
+            type="button"
             onClick={() => onChangeViewMode('all')}
+            aria-pressed={viewMode === 'all'}
             className={`px-3 py-1.5 rounded-md font-medium transition ${
               viewMode === 'all'
                 ? 'bg-slate-800 text-cyan-400 shadow-sm'
@@ -282,7 +284,9 @@ export default function FilterBar({
             All ({totalCount})
           </button>
           <button
+            type="button"
             onClick={() => onChangeViewMode('unread')}
+            aria-pressed={viewMode === 'unread'}
             className={`px-3 py-1.5 rounded-md font-medium transition flex items-center gap-1.5 ${
               viewMode === 'unread'
                 ? 'bg-slate-800 text-cyan-400 shadow-sm'
@@ -297,7 +301,9 @@ export default function FilterBar({
             )}
           </button>
           <button
+            type="button"
             onClick={() => onChangeViewMode('starred')}
+            aria-pressed={viewMode === 'starred'}
             className={`px-3 py-1.5 rounded-md font-medium transition flex items-center gap-1.5 ${
               viewMode === 'starred'
                 ? 'bg-slate-800 text-amber-400 shadow-sm'
@@ -313,7 +319,9 @@ export default function FilterBar({
         <div className="flex items-center gap-2">
           {/* CVE Only Button */}
           <button
+            type="button"
             onClick={onToggleCveOnly}
+            aria-pressed={cveOnly}
             className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
               cveOnly
                 ? 'bg-red-500/15 border-red-500/60 text-red-400'
@@ -348,8 +356,10 @@ export default function FilterBar({
             const isSelected = selectedSourceIds.includes(s.id);
             return (
               <button
+                type="button"
                 key={s.id}
                 onClick={() => onToggleSource(s.id)}
+                aria-pressed={isSelected}
                 className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition whitespace-nowrap ${
                   isSelected
                     ? 'bg-slate-800 border-slate-600 text-slate-200 font-medium'
@@ -375,6 +385,7 @@ export default function FilterBar({
             const isSelected = selectedApplicationNames.includes(applicationName);
             return (
               <button
+                type="button"
                 key={applicationName}
                 onClick={() => onToggleApplication(applicationName)}
                 aria-pressed={isSelected}

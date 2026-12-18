@@ -32,25 +32,20 @@ export default function ArticleCard({
 }) {
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = (e) => {
+  const handleCopy = async (e) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(article.url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleCardClick = () => {
-    // When clicked, automatically mark as read and redirect to original article
-    if (!isRead) {
-      onToggleRead(article.id);
+    try {
+      await navigator.clipboard.writeText(article.url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.error('Unable to copy article link:', error);
     }
-    window.open(article.url, '_blank', 'noopener,noreferrer');
   };
 
   return (
     <div
-      onClick={handleCardClick}
-      className={`group relative flex flex-col justify-between p-4 sm:p-5 rounded-xl border transition-all duration-200 cursor-pointer ${
+      className={`group relative flex flex-col justify-between p-4 sm:p-5 rounded-xl border transition-all duration-200 ${
         isRead
           ? 'bg-slate-900/40 border-slate-800/60 opacity-80 hover:opacity-100 hover:border-slate-700'
           : 'bg-slate-900/90 border-slate-800 hover:border-cyan-500/50 shadow-lg shadow-black/20 hover:shadow-cyan-950/20'
@@ -87,8 +82,11 @@ export default function ArticleCard({
           <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
             {/* Star Toggle */}
             <button
+              type="button"
               onClick={() => onToggleStar(article.id)}
-              className={`p-1.5 rounded-lg transition ${
+              aria-label={isStarred ? 'Remove bookmark' : 'Save article for later'}
+              aria-pressed={isStarred}
+              className={`min-h-10 min-w-10 flex items-center justify-center p-1.5 rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 ${
                 isStarred
                   ? 'text-amber-400 hover:text-amber-300 bg-amber-400/10'
                   : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800'
@@ -100,8 +98,11 @@ export default function ArticleCard({
 
             {/* Read Toggle */}
             <button
+              type="button"
               onClick={() => onToggleRead(article.id)}
-              className={`p-1.5 rounded-lg transition ${
+              aria-label={isRead ? 'Mark as unread' : 'Mark as read'}
+              aria-pressed={isRead}
+              className={`min-h-10 min-w-10 flex items-center justify-center p-1.5 rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 ${
                 isRead
                   ? 'text-slate-500 hover:text-slate-300'
                   : 'text-cyan-400 hover:text-cyan-300 bg-cyan-950/40'
@@ -114,9 +115,11 @@ export default function ArticleCard({
         </div>
 
         {/* Title */}
-        <h2 className="text-base sm:text-[17px] font-semibold text-slate-100 group-hover:text-cyan-300 transition-colors line-clamp-2 mb-2 leading-snug">
-          {article.title}
-        </h2>
+        <button type="button" onClick={() => onPreview(article)} className="block w-full rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">
+          <h2 className="mb-2 line-clamp-2 text-base font-semibold leading-snug text-slate-100 transition-colors group-hover:text-cyan-300 sm:text-[17px]">
+            {article.title}
+          </h2>
+        </button>
 
         {/* Summary Excerpt */}
         {article.summary && (
@@ -164,6 +167,7 @@ export default function ArticleCard({
           {/* Copy Link */}
           <button
             onClick={handleCopy}
+            aria-label={copied ? 'Article link copied' : 'Copy article link'}
             className="flex items-center gap-1 text-slate-400 hover:text-slate-200 p-1.5 rounded-md hover:bg-slate-800 transition"
             title="Copy Article Link"
           >
@@ -175,6 +179,7 @@ export default function ArticleCard({
             href={article.url}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label={`Read article on ${article.source_name} (opens in new tab)`}
             onClick={() => !isRead && onToggleRead(article.id)}
             className="inline-flex items-center gap-1 font-medium text-cyan-400 hover:text-cyan-300 hover:underline px-2 py-1 rounded-md"
           >
