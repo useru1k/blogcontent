@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { X, Plus, Trash2, CheckCircle2, AlertCircle, Loader2, Globe, Rss, Radio } from 'lucide-react';
 
+const API_BASE = import.meta.env.VITE_API_URL || '';
+
 export default function SourceModal({
   isOpen,
   onClose,
@@ -26,7 +28,7 @@ export default function SourceModal({
     setTestResult(null);
     setError(null);
     try {
-      const resp = await fetch('http://localhost:8000/api/sources/test', {
+      const resp = await fetch(`${API_BASE}/api/sources/test`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: url.trim() })
@@ -133,6 +135,10 @@ export default function SourceModal({
                     {/* Toggle switch */}
                     <button
                       onClick={() => onToggleSource(src.id, !src.enabled)}
+                      type="button"
+                      role="switch"
+                      aria-checked={src.enabled}
+                      aria-label={`${src.enabled ? 'Disable' : 'Enable'} ${src.name}`}
                       className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors ${
                         src.enabled ? 'bg-cyan-500' : 'bg-slate-700'
                       }`}
@@ -149,6 +155,8 @@ export default function SourceModal({
                     {onDeleteSource && (
                       <button
                         onClick={() => onDeleteSource(src.id)}
+                        type="button"
+                        aria-label={`Delete ${src.name}`}
                         className="text-slate-500 hover:text-red-400 p-1.5 rounded-lg hover:bg-slate-800 transition"
                         title="Delete Source"
                       >
