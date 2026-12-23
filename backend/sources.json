@@ -23,7 +23,7 @@
     "url": "https://www.bleepingcomputer.com/feed/",
     "site_url": "https://www.bleepingcomputer.com",
     "category": "Breaches & Ransomware",
-    "enabled": false,
+    "enabled": true,
     "color": "#f97316"
   },
   {
